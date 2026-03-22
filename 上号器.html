@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>数据号上号器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", "PingFang SC", sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #f7f8fa;
+            padding: 20px 15px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 25px 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        }
+        h1 {
+            text-align: center;
+            font-size: 2em;
+            margin-bottom: 25px;
+            color: #1d2129;
+            font-weight: 600;
+        }
+        .input-group {
+            margin-bottom: 18px;
+        }
+        .input-group input,
+        .input-group select {
+            width: 100%;
+            padding: 16px 18px;
+            border: 1px solid #e5e6eb;
+            border-radius: 12px;
+            font-size: 1em;
+            outline: none;
+            transition: all 0.3s;
+            background: #fff;
+        }
+        .input-group input:focus,
+        .input-group select:focus {
+            border-color: #7a67f2;
+            box-shadow: 0 0 0 3px rgba(122, 103, 242, 0.1);
+        }
+        .btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1em;
+            font-weight: 500;
+            color: white;
+            cursor: pointer;
+            margin-bottom: 12px;
+            background: linear-gradient(90deg, #6a76f2, #e867a2);
+            transition: all 0.3s;
+        }
+        .btn:active {
+            transform: scale(0.98);
+            opacity: 0.9;
+        }
+        .btn-clear-admin {
+            background: linear-gradient(90deg, #ff6b6b, #ee5a24);
+        }
+        .admin-panel {
+            display: none;
+            margin-top: 30px;
+            padding: 20px 0;
+            border-top: 1px solid #e5e6eb;
+        }
+        .admin-panel h2 {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            color: #1d2129;
+            font-weight: 600;
+        }
+        .record-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f1f5;
+            font-size: 0.9em;
+            color: #4e5969;
+            word-break: break-all;
+            line-height: 1.5;
+        }
+        .record-item:last-child {
+            border-bottom: none;
+        }
+        @media (min-width: 768px) {
+            .container {
+                max-width: 600px;
+                padding: 30px;
+            }
+            h1 {
+                font-size: 2.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>数据号上号器</h1>
+        
+        <div class="input-group">
+            <input type="text" id="dataUrl" placeholder="请输入完整数据号URL例如：_Callback{xxxx...}">
+        </div>
+        
+        <div class="input-group">
+            <select id="gameSelect">
+                <option value="和平精英">和平精英</option>
+                <option value="三角洲行动">三角洲行动</option>
+            </select>
+        </div>
+        
+        <button class="btn" id="submitBtn">确认提交</button>
+        <button class="btn" id="clearBtn">清空内容</button>
+        
+        <div class="admin-panel" id="adminPanel">
+            <h2>后台记录</h2>
+            <div id="recordList"></div>
+            <button class="btn btn-clear-admin" id="clearAdminBtn" style="margin-top: 20px;">清空后台记录</button>
+        </div>
+    </div>
+
+    <script>
+        let records = JSON.parse(localStorage.getItem('submitRecords')) || [];
+        const dataUrlInput = document.getElementById('dataUrl');
+        const gameSelect = document.getElementById('gameSelect');
+        const submitBtn = document.getElementById('submitBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const clearAdminBtn = document.getElementById('clearAdminBtn');
+        const adminPanel = document.getElementById('adminPanel');
+        const recordList = document.getElementById('recordList');
+
+        // 提交逻辑
+        submitBtn.addEventListener('click', () => {
+            const inputValue = dataUrlInput.value.trim();
+            const game = gameSelect.value;
+            const now = new Date().toLocaleString('zh-CN', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+
+            if (inputValue === '88888') {
+                // 输入5个8时显示后台
+                adminPanel.style.display = 'block';
+                renderRecords();
+            } else if (inputValue) {
+                // 记录其他输入
+                records.push({ game, time: now, content: inputValue });
+                localStorage.setItem('submitRecords', JSON.stringify(records));
+                alert('提交成功！');
+                dataUrlInput.value = '';
+                renderRecords();
+            } else {
+                alert('请输入数据号！');
+            }
+        });
+
+        // 清空输入框
+        clearBtn.addEventListener('click', () => {
+            dataUrlInput.value = '';
+        });
+
+        // 清空后台记录
+        clearAdminBtn.addEventListener('click', () => {
+            if (confirm('确定要清空所有后台记录吗？此操作不可恢复！')) {
+                records = [];
+                localStorage.setItem('submitRecords', JSON.stringify(records));
+                renderRecords();
+                alert('后台记录已清空！');
+            }
+        });
+
+        // 渲染记录列表
+        function renderRecords() {
+            if (records.length === 0) {
+                recordList.innerHTML = '<div class="record-item">暂无提交记录</div>';
+                return;
+            }
+            recordList.innerHTML = records.map(record => `
+                <div class="record-item">
+                    <strong>${record.game}</strong> | ${record.time} <br>
+                    输入内容：${record.content}
+                </div>
+            `).join('');
+        }
+
+        // 页面加载时如果有记录就渲染
+        if (records.length > 0) renderRecords();
+    </script>
+</body>
+</html>
